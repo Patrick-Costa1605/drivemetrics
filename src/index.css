@@ -1,0 +1,118 @@
+@import 'tailwindcss';
+
+/* Os hex vivem só aqui: componentes e canvas usam os tokens. Por omissão, noite. */
+@theme static {
+  --color-bg: #000000;
+  --color-panel: #0e0700;
+  --color-line: #43290a;
+  --color-ink: #ffb347;
+  --color-muted: #bf8336;
+  --color-accent: #ff9d2e;
+  --color-onaccent: #000000;
+  --color-ok: #d9b000;
+  --color-warn: #ffd000;
+  --color-danger: #ff4b33;
+  --color-brake: #ff4b33;
+  --color-accel: #ffd23e;
+  --color-neutral: #6e5a41;
+  --color-s1: #6b3d0c;
+  --color-s2: #a8641a;
+  --color-s3: #e09330;
+  --color-s4: #ffd98a;
+  --color-f1: #6e5a41;
+  --color-f2: #a34a1c;
+  --color-f3: #e8701f;
+  --color-f4: #ffc04d;
+}
+
+/* telemóvel deitado no suporte */
+@custom-variant short (@media (orientation: landscape) and (max-height: 500px));
+@custom-variant day (&:where([data-theme='day'] *));
+
+:root {
+  color-scheme: dark;
+}
+/* dia: contraste >= 7:1 para sol direto */
+:root[data-theme='day'] {
+  color-scheme: light;
+  --color-bg: #ffffff;
+  --color-panel: #eef1f6;
+  --color-line: #98a4b5;
+  --color-ink: #04070c;
+  --color-muted: #323d4d;
+  --color-accent: #0a47a0;
+  --color-onaccent: #ffffff;
+  --color-ok: #075a3d;
+  --color-warn: #6e4700;
+  --color-danger: #99150d;
+  --color-brake: #9c170f;
+  --color-accel: #0a49a1;
+  --color-neutral: #7d8795;
+  --color-s1: #8fb8ee;
+  --color-s2: #4d8bdc;
+  --color-s3: #1c5cab;
+  --color-s4: #0a2f61;
+  --color-f1: #7d8795;
+  --color-f2: #c77a2c;
+  --color-f3: #a84e08;
+  --color-f4: #6e2400;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: system-ui, sans-serif;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+button,
+select,
+summary {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:disabled,
+select:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+input[type='range'] {
+  accent-color: var(--color-accent);
+}
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.leaflet-container {
+  background: var(--color-panel);
+}
+/* mosaicos: OSM claro invertido em âmbar à noite, sem azul */
+:root[data-theme='night'] .tiles-osm {
+  filter: invert(1) grayscale(1) sepia(1) saturate(1.6) brightness(0.6);
+}
+:root[data-theme='night'] .tiles-carto {
+  filter: grayscale(1) sepia(1) saturate(1.6);
+}
+:root[data-theme='night'] .leaflet-bar a,
+:root[data-theme='night'] .leaflet-control-attribution,
+:root[data-theme='night'] .leaflet-control-attribution a,
+:root[data-theme='night'] .leaflet-tooltip {
+  background: var(--color-panel);
+  border-color: var(--color-line);
+  color: var(--color-muted);
+}
+/* alvos táteis de 48 px: o Leaflet traz os botões de zoom a 30 px */
+.leaflet-container .leaflet-bar.leaflet-control a {
+  width: 48px;
+  height: 48px;
+  line-height: 48px;
+}
+.car-marker {
+  color: var(--color-ink);
+}

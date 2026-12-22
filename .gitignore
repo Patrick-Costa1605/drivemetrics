@@ -1,0 +1,22 @@
+# dependências e build
+node_modules/
+dist/
+coverage/
+.vite/
+*.tsbuildinfo
+
+# segredos e configuração local
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# temporários
+*.log
+*.tmp
+*.swp
+*~
+.DS_Store
+Thumbs.db
+test-results/
+playwright-report/
