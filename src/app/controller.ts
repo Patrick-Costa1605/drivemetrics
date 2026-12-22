@@ -182,6 +182,11 @@ class Controller {
     return this.source instanceof Simulator ? this.source : null;
   }
 
+  /** metros até à partida do troço escolhido; muda continuamente, ler em rAF */
+  get distanceToStageStart(): number | null {
+    return this.stage.distanceToStart(this.engine.state.lat, this.engine.state.lon);
+  }
+
   /** Chamar diretamente num onClick (requisito do iOS). */
   async connectDevice() {
     if (this.mode === 'device' || this.recording) return;

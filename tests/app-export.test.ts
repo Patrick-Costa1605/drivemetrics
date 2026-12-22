@@ -54,7 +54,8 @@ describe('cartão de sessões vazias ou curtas', () => {
     expect(texts).toContain('Sem traçado GPS');
     expect(texts).toContain('0:00');
     expect(texts).toContain('—');
-    expect(texts).toContain('Sem arranques nem travagens medidos nesta sessão');
+    // sem tentativas não há painel vazio: o mapa fica com o espaço
+    expect(texts.join('|')).not.toMatch(/arranques|0–/);
   });
 
   it('um perfil de veículo antigo aparece pelo nome guardado', () => {

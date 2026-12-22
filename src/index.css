@@ -3,8 +3,14 @@
 /* Os hex vivem só aqui: componentes e canvas usam os tokens. Por omissão, noite. */
 @theme static {
   --color-bg: #000000;
-  --color-panel: #0e0700;
-  --color-line: #43290a;
+  --color-panel: #0d0800;
+  --color-line: #2e1d07;
+  /* contorno de controlos e eixos: >= 3:1 */
+  --color-line-strong: #85581a;
+  /* ação primária: à noite é escura com contorno âmbar, nunca um bloco aceso */
+  --color-fill: #2b1800;
+  --color-fill-ink: #ffc570;
+  --color-fill-line: #ff9d2e;
   --color-ink: #ffb347;
   --color-muted: #bf8336;
   --color-accent: #ff9d2e;
@@ -23,11 +29,74 @@
   --color-f2: #a34a1c;
   --color-f3: #e8701f;
   --color-f4: #ffc04d;
+
+  /* raio: controlos e cartões */
+  --radius-ui: 0.375rem;
+
+  /* movimento */
+  --ease-ui: cubic-bezier(0.2, 0, 0, 1);
+  --animate-rise: rise 160ms var(--ease-ui);
+  @keyframes rise {
+    from {
+      transform: translateY(0.5rem);
+      opacity: 0;
+    }
+  }
 }
 
 /* telemóvel deitado no suporte */
 @custom-variant short (@media (orientation: landscape) and (max-height: 500px));
 @custom-variant day (&:where([data-theme='day'] *));
+/* desktop: rail largo e master-detail (um telemóvel deitado é `short`, não `desk`) */
+@custom-variant desk (@media (min-width: 1024px) and (min-height: 501px));
+
+/* Números-herói (um por ecrã). Sem animação de dígitos. */
+@utility text-hero {
+  font-size: min(20vh, 44vw);
+  line-height: 0.85;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  /* em retrato alto a unidade passa para baixo e os dígitos usam a largura toda */
+  @media (orientation: portrait) and (min-height: 700px) {
+    font-size: min(24vh, 54vw);
+  }
+  @media (orientation: portrait) and (max-height: 699px) {
+    font-size: min(21vh, 40vw);
+  }
+  @media (orientation: landscape) and (max-height: 500px) {
+    font-size: min(38vh, 20vw);
+  }
+  @media (min-width: 1024px) and (min-height: 501px) {
+    font-size: min(30vh, 17vw, 16rem);
+  }
+}
+@utility text-hero-time {
+  font-size: min(17vh, 36vw);
+  line-height: 0.9;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  @media (max-height: 700px) {
+    font-size: min(16vh, 30vw);
+  }
+  @media (orientation: landscape) and (max-height: 500px) {
+    font-size: min(30vh, 17vw);
+  }
+  @media (min-width: 1024px) and (min-height: 501px) {
+    font-size: min(22vh, 12rem);
+  }
+}
+@utility text-hero-delta {
+  font-size: min(15vh, 17vw);
+  line-height: 0.9;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  @media (orientation: landscape) and (max-height: 500px) {
+    font-size: min(30vh, 15vw);
+  }
+  @media (min-width: 1024px) and (min-height: 501px) {
+    font-size: min(22vh, 12vw, 12rem);
+  }
+}
 
 :root {
   color-scheme: dark;
@@ -36,8 +105,12 @@
 :root[data-theme='day'] {
   color-scheme: light;
   --color-bg: #ffffff;
-  --color-panel: #eef1f6;
-  --color-line: #98a4b5;
+  --color-panel: #f1f3f7;
+  --color-line: #d3d9e2;
+  --color-line-strong: #5f6b7d;
+  --color-fill: #0a47a0;
+  --color-fill-ink: #ffffff;
+  --color-fill-line: #0a47a0;
   --color-ink: #04070c;
   --color-muted: #323d4d;
   --color-accent: #0a47a0;
@@ -66,7 +139,8 @@ body,
 body {
   background: var(--color-bg);
   color: var(--color-ink);
-  font-family: system-ui, sans-serif;
+  font-family: -apple-system, 'Segoe UI', Roboto, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
 }
@@ -96,6 +170,11 @@ input[type='range'] {
 :root[data-theme='night'] .tiles-osm {
   filter: invert(1) grayscale(1) sepia(1) saturate(1.6) brightness(0.6);
 }
+/* de dia o mapa recua para o traçado sobressair */
+:root[data-theme='day'] .tiles-osm,
+:root[data-theme='day'] .tiles-carto {
+  filter: saturate(0.25) contrast(0.85) brightness(1.08);
+}
 :root[data-theme='night'] .tiles-carto {
   filter: grayscale(1) sepia(1) saturate(1.6);
 }
@@ -115,4 +194,15 @@ input[type='range'] {
 }
 .car-marker {
   color: var(--color-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -1,4 +1,5 @@
 /** Poster PNG de uma sessão. Sem tiles de mapa, para o canvas nunca ficar "tainted". */
+import { num } from '../components/format';
 import type { Palette } from '../components/theme';
 import { VEHICLE_PROFILES, type VehicleProfileId } from '../sensors/simulator';
 import type { BrakeRun, DragRun, Session, StoredSample } from '../storage/db';
@@ -50,8 +51,15 @@ export function drawCard(ctx: CanvasRenderingContext2D, { session, samples, drag
   text('Score de Suavidade', width - m, 100, 32, c.muted, 600, 'right');
   text(session.smoothness ? String(session.smoothness.score) : '—', width - m, 250, 170, c.ink, 800, 'right');
 
+  // Arranques e travagens medidos durante a sessão; sem nenhum, o mapa fica com o espaço.
+  const splits = bestSplits(runsInSession(drags, session, samples));
+  const braking = runsInSession(brakes, session, samples).sort((a, b) => a.distance - b.distance)[0];
+  const results: [string, string][] = splits.map(([target, s]) => [`0–${target} km/h`, `${num(s, 2)} s`]);
+  if (braking) results.push([`${braking.fromKmh}–0 km/h`, `${num(braking.distance, 1)} m`]);
+  const extra = results.length ? 0 : 250;
+
   // Traçado colorido por aceleração/travagem.
-  const map = { x: m, y: 300, w: inner, h: 900 };
+  const map = { x: m, y: 300, w: inner, h: 900 + extra };
   panel(map);
   const project = fitTrack(samples, { x: map.x + 60, y: map.y + 60, w: map.w - 120, h: map.h - 150 });
   if (project) {
@@ -71,7 +79,10 @@ export function drawCard(ctx: CanvasRenderingContext2D, { session, samples, drag
       ctx.beginPath();
       ctx.arc(x, y, 14, 0, Math.PI * 2);
       ctx.fill();
-      text(label, x + 24, y - 16, 28, c.ink, 600);
+      // perto da borda direita o rótulo passa para a esquerda do ponto
+      ctx.font = '600 28px system-ui, sans-serif';
+      const flip = x + 24 + ctx.measureText(label).width > map.x + map.w - 16;
+      text(label, flip ? x - 24 : x + 24, y - 16, 28, c.ink, 600, flip ? 'right' : 'left');
     }
   } else text('Sem traçado GPS', width / 2, map.y + map.h / 2, 40, c.muted, 400, 'center');
   let legendX = map.x + 40;
@@ -83,7 +94,7 @@ export function drawCard(ctx: CanvasRenderingContext2D, { session, samples, drag
   }
 
   // Resumo da viagem.
-  const km = `${(session.stats.distance / 1000).toFixed(2)} km`;
+  const km = `${num(session.stats.distance / 1000, 2)} km`;
   const stats: [string, string][] = [
     ['Duração', duration((session.endedAt ?? session.startedAt) - session.startedAt)],
     ['Distância', km],
@@ -93,37 +104,37 @@ export function drawCard(ctx: CanvasRenderingContext2D, { session, samples, drag
   const cell = inner / stats.length;
   stats.forEach(([label, value], i) => {
     const x = m + cell * i + cell / 2;
-    text(label, x, 1270, 30, c.muted, 400, 'center');
-    text(value, x, 1335, 56, c.ink, 700, 'center');
+    text(label, x, 1270 + extra, 30, c.muted, 400, 'center');
+    text(value, x, 1335 + extra, 56, c.ink, 700, 'center');
   });
 
   // Picos e diagrama G-G.
   const peaks = gPeaks(samples);
-  const left = { x: m, y: 1390, w: 640, h: 640 };
+  const left = { x: m, y: 1390 + extra, w: 640, h: 640 };
   panel(left);
   text('Picos de força G', left.x + 40, left.y + 66, 36, c.ink, 700);
   ([['Travagem', peaks.brake], ['Aceleração', peaks.accel], ['Curva à esquerda', peaks.left], ['Curva à direita', peaks.right]] as const).forEach(
     ([label, value], i) => {
       const y = left.y + 180 + i * 130;
       text(label, left.x + 40, y, 32, c.muted);
-      text(`${value.toFixed(2)} g`, left.x + left.w - 40, y + 8, 64, c.ink, 700, 'right');
+      text(`${num(value, 2)} g`, left.x + left.w - 40, y + 8, 64, c.ink, 700, 'right');
     },
   );
 
-  const gg = { x: m + 680, y: 1390, w: inner - 680, h: 640 };
+  const gg = { x: m + 680, y: 1390 + extra, w: inner - 680, h: 640 };
   panel(gg);
   text('Diagrama G-G', gg.x + 40, gg.y + 66, 36, c.ink, 700);
   const cx = gg.x + gg.w / 2;
   const cy = gg.y + gg.h / 2 + 30;
   const R = Math.min(gg.w, gg.h - 100) / 2 - 30;
   const limit = Math.max(0.5, Math.ceil(Math.max(peaks.accel, peaks.brake, peaks.left, peaks.right) * 4) / 4);
-  ctx.strokeStyle = c.line;
+  ctx.strokeStyle = c['line-strong'];
   ctx.lineWidth = 2;
   for (const k of [0.5, 1]) {
     ctx.beginPath();
     ctx.arc(cx, cy, R * k, 0, Math.PI * 2);
     ctx.stroke();
-    text(`${(limit * k).toFixed(2)} g`, cx + 8, cy - R * k - 6, 24, c.muted);
+    text(`${num(limit * k, 2)} g`, cx + 8, cy - R * k - 6, 24, c.muted);
   }
   ctx.beginPath();
   ctx.moveTo(cx - R, cy);
@@ -140,21 +151,16 @@ export function drawCard(ctx: CanvasRenderingContext2D, { session, samples, drag
   }
   ctx.globalAlpha = 1;
 
-  // Arranques e travagens medidos durante a sessão.
-  const runs = { x: m, y: 2070, w: inner, h: 220 };
-  panel(runs);
-  const splits = bestSplits(runsInSession(drags, session, samples));
-  const braking = runsInSession(brakes, session, samples).sort((a, b) => a.distance - b.distance)[0];
-  const results: [string, string][] = splits.map(([target, s]) => [`0–${target} km/h`, `${s.toFixed(2)} s`]);
-  if (braking) results.push([`${braking.fromKmh}–0 km/h`, `${braking.distance.toFixed(1)} m`]);
   if (results.length) {
+    const runs = { x: m, y: 2070, w: inner, h: 220 };
+    panel(runs);
     const col = runs.w / results.length;
     results.forEach(([label, value], i) => {
       const x = runs.x + col * i + col / 2;
       text(label, x, runs.y + 80, 30, c.muted, 400, 'center');
       text(value, x, runs.y + 160, 58, c.ink, 700, 'center');
     });
-  } else text('Sem arranques nem travagens medidos nesta sessão', width / 2, runs.y + 122, 34, c.muted, 400, 'center');
+  }
 
   text('Medido com sensores de telemóvel: valores indicativos.', m, height - 40, 26, c.muted);
 }

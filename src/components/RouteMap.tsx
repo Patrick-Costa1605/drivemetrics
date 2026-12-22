@@ -1,10 +1,11 @@
 import { divIcon, latLngBounds, type LatLngTuple } from 'leaflet';
-import { memo, useMemo, useState } from 'react';
-import { CircleMarker, MapContainer, Marker, Polyline, TileLayer, Tooltip } from 'react-leaflet';
+import { memo, useEffect, useMemo, useState } from 'react';
+import { CircleMarker, MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap } from 'react-leaflet';
 import { COLORINGS, heading, segments, type Coloring } from '../export/layout';
 import type { StoredSample } from '../storage/db';
 import { useSettings } from './store';
 import { palette } from './theme';
+import { SegmentedControl } from './ui';
 
 // A CARTO exige uma chave nas tiles raster. Sem ela usa-se OpenStreetMap.
 const CARTO_KEY = import.meta.env.VITE_CARTO_KEY as string | undefined;
@@ -19,6 +20,15 @@ const tiles = (night: boolean) =>
       }
     : { url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: OSM_CREDIT, className: 'tiles-osm' };
 
+const MODES = [
+  { value: 'pedals', label: 'Pedais' },
+  { value: 'speed', label: 'Velocidade' },
+  { value: 'force', label: 'Força G' },
+] as const;
+
+/** Forma além da cor para os dois sentidos dos pedais. */
+const MARKS: Partial<Record<string, string>> = { travagem: '▼ ', aceleração: '▲ ' };
+
 const carIcon = (degrees: number) =>
   divIcon({
     className: 'car-marker',
@@ -30,17 +40,48 @@ const carIcon = (degrees: number) =>
 /** Os traços não mudam ao percorrer o tempo, só o carro. */
 const Track = memo(function Track({ samples, mode, theme }: { samples: StoredSample[]; mode: Coloring; theme: string }) {
   const lines = useMemo(() => segments(samples, COLORINGS[mode].token), [samples, mode]);
+  // contorno na cor do fundo por baixo de todo o traçado, para se ler sobre qualquer mosaico
+  const casing = useMemo(() => segments(samples, () => 'bg'), [samples]);
   const c = palette();
-  return lines.map((l, i) => (
-    <Polyline
-      key={`${mode}-${theme}-${i}`}
-      positions={l.points.map((p): LatLngTuple => [p[0], p[1]])}
-      pathOptions={{ color: c[l.token], weight: 5 }}
-    />
-  ));
+  const positions = (points: [number, number][]) => points.map((p): LatLngTuple => [p[0], p[1]]);
+  return (
+    <>
+      {casing.map((l, i) => (
+        <Polyline key={`casing-${theme}-${i}`} positions={positions(l.points)} pathOptions={{ color: c.bg, weight: 11 }} interactive={false} />
+      ))}
+      {lines.map((l, i) => (
+        <Polyline
+          key={`${mode}-${theme}-${i}`}
+          positions={positions(l.points)}
+          // a travagem é mais grossa: distingue-se sem depender da cor
+          pathOptions={{ color: c[l.token], weight: l.token === 'brake' ? 9 : 6 }}
+        />
+      ))}
+    </>
+  );
 });
 
-export function RouteMap({ samples, cursor }: { samples: StoredSample[]; cursor: number | null }) {
+/** O Leaflet só reage à janela: aqui também quando muda o tamanho da caixa. */
+function FollowSize() {
+  const map = useMap();
+  useEffect(() => {
+    const observer = new ResizeObserver(() => map.invalidateSize());
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
+  return null;
+}
+
+export function RouteMap({
+  samples,
+  cursor,
+  className = 'h-64',
+}: {
+  samples: StoredSample[];
+  cursor: number | null;
+  /** altura do mapa */
+  className?: string;
+}) {
   const [mode, setMode] = useState<Coloring>('pedals');
   const { theme } = useSettings();
   const points = useMemo(
@@ -48,28 +89,23 @@ export function RouteMap({ samples, cursor }: { samples: StoredSample[]; cursor:
     [samples],
   );
 
-  if (points.length < 2) return <p className="text-sm text-muted">Sem posições GPS nesta sessão.</p>;
+  if (points.length < 2) return <p className="border-y border-line py-4 text-center text-sm text-muted">Sem posições GPS nesta viagem.</p>;
 
   const c = palette();
   const car = cursor === null ? null : samples[cursor];
 
   return (
-    <section className="rounded-xl border border-line bg-panel p-3">
-      <div className="mb-2 flex flex-wrap gap-1.5">
-        {(Object.keys(COLORINGS) as Coloring[]).map((m) => (
-          <button
-            key={m}
-            onClick={() => setMode(m)}
-            aria-pressed={m === mode}
-            className={`min-h-12 rounded-full border-2 px-2 text-xs active:scale-95 ${m === mode ? 'border-accent font-bold text-ink' : 'border-line text-muted'}`}
-          >
-            {COLORINGS[m].label}
-          </button>
-        ))}
-      </div>
-      <MapContainer bounds={latLngBounds(points).pad(0.1)} preferCanvas className="z-0 h-80 w-full rounded-lg">
+    <section aria-label="Mapa do percurso" className="flex flex-col gap-2">
+      <MapContainer
+        bounds={latLngBounds(points).pad(0.1)}
+        preferCanvas
+        // a roda do rato percorre a página em vez de ampliar o mapa
+        scrollWheelZoom={false}
+        className={`z-0 w-full rounded-ui border border-line ${className}`}
+      >
         {/* crossOrigin evita respostas opacas, que esgotam a quota da cache offline. */}
         <TileLayer key={theme} {...tiles(theme === 'night')} crossOrigin="anonymous" />
+        <FollowSize />
         <Track samples={samples} mode={mode} theme={theme} />
         <CircleMarker center={points[0]} radius={6} pathOptions={{ color: c.ink, fillColor: c.bg, fillOpacity: 1 }}>
           <Tooltip>Início</Tooltip>
@@ -81,14 +117,16 @@ export function RouteMap({ samples, cursor }: { samples: StoredSample[]; cursor:
           <Marker position={[car.lat, car.lon!]} icon={carIcon(Math.round(heading(samples, cursor!)))} keyboard={false} interactive={false} />
         )}
       </MapContainer>
-      <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
+      <ul aria-label="Legenda" className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
         {COLORINGS[mode].legend.map(([token, text]) => (
           <li key={text} className="flex items-center gap-1">
-            <span className="h-1.5 w-4 rounded" style={{ background: `var(--color-${token})` }} />
+            <span className={`w-4 rounded ${token === 'brake' ? 'h-2' : 'h-1'}`} style={{ background: `var(--color-${token})` }} />
+            {MARKS[text]}
             {text}
           </li>
         ))}
       </ul>
+      <SegmentedControl label="Cor do traçado" options={MODES} value={mode} onChange={setMode} />
     </section>
   );
 }

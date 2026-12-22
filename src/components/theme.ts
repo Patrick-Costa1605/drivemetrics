@@ -1,11 +1,7 @@
 import { subscribeSettings } from '../app/settings';
+import { TOKENS, type ColorToken } from './tokens';
 
-const TOKENS = [
-  'bg', 'panel', 'line', 'ink', 'muted', 'accent', 'onaccent', 'ok', 'warn', 'danger', 'brake', 'accel', 'neutral',
-  's1', 's2', 's3', 's4', 'f1', 'f2', 'f3', 'f4',
-] as const;
-
-export type ColorToken = (typeof TOKENS)[number];
+export type { ColorToken };
 export type Palette = Record<ColorToken, string>;
 
 let cache: Palette | null = null;

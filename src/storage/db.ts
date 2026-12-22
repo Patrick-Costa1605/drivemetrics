@@ -120,5 +120,6 @@ export const deleteDrag = async (id: string) => (await db()).delete('drags', id)
 
 export const putBrake = async (r: BrakeRun) => void (await (await db()).put('brakes', r));
 export const listBrakes = async () => (await (await db()).getAll('brakes')).sort((a, b) => b.at - a.at);
+export const deleteBrake = async (id: string) => (await db()).delete('brakes', id);
 export const putStage = async (r: StageRun) => void (await (await db()).put('stages', r));
 export const listStages = async () => (await (await db()).getAll('stages')).sort((a, b) => b.at - a.at);

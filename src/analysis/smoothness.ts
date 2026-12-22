@@ -14,6 +14,8 @@ export interface Smoothness {
 const BIN_MS = 500;
 const MIN_BINS = 60;
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+const jerkPenalty = (jerk: number) => 40 * clamp01((jerk - 0.07) / 0.35);
+const intensePenalty = (share: number) => 35 * clamp01(share / 0.3);
 
 /**
  * score = 100 − 40·J − 35·I − 25·E, com
@@ -65,8 +67,29 @@ export function smoothness(samples: StoredSample[]): Smoothness | null {
   const minutes = (bins.size * BIN_MS) / 60_000;
   // Mínimo de 10 min para um único susto numa viagem curta não pesar demasiado.
   const per10min = (harshEvents / Math.max(10, minutes)) * 10;
-  const score = Math.round(
-    100 - 40 * clamp01((jerk - 0.07) / 0.35) - 35 * clamp01(intenseShare / 0.3) - 25 * clamp01(per10min / 8),
-  );
+  const score = Math.round(100 - jerkPenalty(jerk) - intensePenalty(intenseShare) - 25 * clamp01(per10min / 8));
   return { score, jerk, intenseShare, harshEvents };
+}
+
+/**
+ * Pontos que cada termo tirou, inteiros que somam exatamente 100 − score.
+ * A duração em movimento não fica guardada, por isso o termo das manobras
+ * bruscas é o que sobra dos outros dois (serve também para sessões antigas).
+ */
+export function scoreBreakdown(s: Smoothness): { label: string; penalty: number }[] {
+  // Sessões guardadas podem não ter todos os campos.
+  if (![s.score, s.jerk, s.intenseShare, s.harshEvents].every(Number.isFinite)) return [];
+  const total = 100 - s.score;
+  const jerk = jerkPenalty(s.jerk);
+  const intense = intensePenalty(s.intenseShare);
+  const harsh = s.harshEvents > 0 ? Math.min(25, Math.max(0, total - jerk - intense)) : 0;
+  const raw = [jerk, intense, harsh];
+  const sum = jerk + intense + harsh;
+  // O score foi arredondado: reparte o total pelos maiores restos.
+  const exact = raw.map((x) => (sum ? (x * total) / sum : 0));
+  const points = exact.map(Math.floor);
+  const order = [0, 1, 2].sort((a, b) => exact[b] - points[b] - (exact[a] - points[a]));
+  for (let left = sum ? total - points[0] - points[1] - points[2] : 0, i = 0; left > 0; left--, i++) points[order[i % 3]]++;
+  if (points[0] + points[1] + points[2] !== total) return [];
+  return ['Solavancos', 'Tempo acima de 0,3 g', 'Manobras bruscas'].map((label, i) => ({ label, penalty: points[i] }));
 }

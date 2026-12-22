@@ -106,6 +106,12 @@ export class StageTimer {
     this.reset();
   }
 
+  /** metros em linha reta até à partida da referência; null sem referência ou posição */
+  distanceToStart(lat: number | null, lon: number | null): number | null {
+    const start = this.reference?.points[0];
+    return start && lat !== null && lon !== null ? distanceM(lat, lon, start.lat, start.lon) : null;
+  }
+
   arm(): boolean {
     this.reset();
     if (!this.reference) this.state.message = 'Escolhe primeiro uma passagem de referência.';

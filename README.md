@@ -22,13 +22,14 @@ Inclui um **Modo Simulador**, com um modelo físico de um automóvel num troço 
 ## Funcionalidades Principais
 
 **Cockpit**
+- Primeiro arranque guiado em três passos (sensores, GPS, calibração).
 - Velocidade, medidor de forças G com rasto e picos, inclinação (declive e rolamento).
 - Calibração do suporte com o carro parado e alinhamento automático da frente durante a condução.
-- Gravação da viagem, temas de dia e de noite, alertas sonoros de força lateral e de travagem (limites ajustáveis).
+- Gravação da viagem (para-se mantendo o botão premido), temas de dia e de noite, alertas sonoros de força lateral e de travagem (limites ajustáveis).
 
 **Drag e travagem** (apenas em circuito fechado)
 - Árvore de luzes com tempo de reação e deteção de falsa partida.
-- Parciais 0–30, 0–50, 0–80 e 0–100 km/h.
+- Parciais 0–30, 0–50, 0–80 e 0–100 km/h, comparados com a melhor marca.
 - Travagem 100–0 km/h: tempo e distância.
 - Uma medição pouco fiável é assinalada com "≈" e não é guardada.
 - Sinais sonoros na contagem, aos 50 e aos 100 km/h e na falsa partida.
@@ -37,7 +38,8 @@ Inclui um **Modo Simulador**, com um modelo físico de um automóvel num troço 
 - Usa uma viagem gravada como referência e mostra o delta e o progresso ao vivo.
 
 **Histórico**
-- Score de suavidade, mapa colorido por pedais, velocidade ou força G, e gráficos sincronizados com a posição do carro.
+- Viagens com miniatura do percurso, e melhores marcas dos testes.
+- Score de suavidade explicado pelas suas penalizações, mapa colorido por pedais, velocidade ou força G, e gráficos sincronizados com a posição do carro.
 - Exportação de um cartão de telemetria em PNG (1600×2400), para partilhar ou descarregar.
 
 **PWA**
@@ -86,7 +88,7 @@ npm install
 npm run dev
 ```
 
-No computador, abre o endereço indicado pelo Vite e carrega no botão **SIM** (Modo Simulador). O simulador calibra-se sozinho; para veres o histórico, inicia e para uma gravação no Cockpit.
+No computador, abre o endereço indicado pelo Vite e carrega em **Experimentar sem carro** (o simulador também se liga nas Definições). O simulador calibra-se sozinho; para veres o histórico, inicia e para uma gravação no Cockpit.
 
 **No telemóvel** os sensores exigem HTTPS. Num GitHub Codespace, corre `npm run build && npm run preview`, abre no telemóvel o endereço da porta 4173 (separador *Ports*) e usa "Adicionar ao ecrã principal".
 
@@ -97,7 +99,7 @@ No computador, abre o endereço indicado pelo Vite e carrega no botão **SIM** (
 ## Testes
 
 ```bash
-npm test            # 238 testes (Vitest)
+npm test            # 257 testes (Vitest)
 npm run typecheck
 ```
 

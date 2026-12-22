@@ -7,7 +7,7 @@ PWA de telemetria automóvel e caixa negra com os sensores do telemóvel. Vite +
 ```bash
 npm run dev        # desenvolvimento (sem service worker)
 npm run typecheck
-npm test           # vitest (238 testes): sensores, análise, simulador, áudio, exportação, controlador, armazenamento, service worker
+npm test           # vitest (257 testes): sensores, análise, simulador, áudio, exportação, controlador, armazenamento, service worker
 npm run build      # typecheck + build para dist/ (gera sw.js)
 npm run preview    # serve dist/; é aqui que se testa a PWA/offline
 node scripts/make-icons.mjs
@@ -39,9 +39,17 @@ export/ ── cartão PNG 1600×2400 (sem tiles, para o canvas não ficar "tain
 - O gravador retém as amostras até ao fix seguinte (máx. 3 s), interpola a posição e só depois grava, em blocos de 2 s (e de imediato quando a app é ocultada). Se a app for terminada, perdem-se os últimos segundos (até ~5 s sem GPS).
 - `src/sw.js` é um modelo; o plugin em `vite.config.ts` preenche versão e pré-cache (cada marcador aparece uma só vez).
 
+## Interface
+
+- **Componentes base:** `components/ui.tsx` (`Button`, `IconButton`, `Card`, `Stat`, `StatGrid`, `Select`, `SegmentedControl`, `ListRow`, `EmptyState`, `SegBar`, `Sheet`), `HoldButton.tsx` (manter premido e largar), `confirm.tsx` (`askConfirm`, foco em Cancelar), `Toast.tsx`. Usar estes antes de criar novos. Os ecrãs dividem-se em `components/cockpit/` e `components/history/`.
+- **Tokens:** em `src/index.css` (noite e dia) e `components/theme.ts`; `tests/ui-shell.test.ts` verifica que coincidem e o contraste.
+- **Formato:** pt-PT com vírgula decimal, pelos auxiliares de `components/format.ts`.
+- **Estrutura:** linha de topo com o estado em palavras (`StatusPill`), etiqueta SIM, som, tema e definições; navegação em baixo, ou lateral em paisagem baixa e no PC. O simulador liga-se em **Experimentar sem carro** ou nas definições.
+- **Segurança de uso:** gravar sem calibrar pede confirmação; parar exige manter premido; ligar ou desligar o simulador durante uma gravação pede confirmação.
+
 ## Modo Cockpit
 
-Separador inicial (`components/Cockpit.tsx`): velocidade fundida, medidor G (rasto de 2,5 s, picos, botão de repor), declive e rolamento, barra de confiança do alinhamento, **Calibrar** e **Iniciar gravação** (ou **Ligar sensores** quando desligado). A barra de topo tem GPS/calibração, som, tema, definições e **SIM**. O simulador calibra-se sozinho ~1,8 s depois de ligado; com sensores reais a calibração é guardada em `localStorage` e reposta. O ecrã fica ligado (Wake Lock) durante a gravação e os testes armados.
+Separador inicial. Desligado mostra os três passos (sensores, GPS, calibração), sem zeros. Ligado mostra a velocidade fundida, o medidor G (rasto de 2,5 s, picos nos quatro eixos, botão de repor), declive e rolamento, o alinhamento da frente, **Calibrar** e **Iniciar gravação**. Uma falha de sensores mostra um cartão com **Tentar de novo**. O simulador calibra-se sozinho ~1,8 s depois de ligado; com sensores reais a calibração é guardada em `localStorage` e reposta. O ecrã fica ligado (Wake Lock) durante a gravação e os testes armados.
 
 ## Áudio sintético
 
